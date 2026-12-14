@@ -40,7 +40,7 @@ export default function PreviewHome() {
 
       <section className={`${styles.row} ${styles.certificateRow}`}>
         <h2>Certificates</h2>
-        <Link href="/preview/certificates" className={styles.certificates} tabIndex={0}>
+        <Link href="/certificates" className={styles.certificates} tabIndex={0}>
           View certificates
           <ArrowUpRight aria-hidden="true" size="1em" strokeWidth={1.75} />
         </Link>
@@ -48,7 +48,7 @@ export default function PreviewHome() {
 
       <section className={`${styles.row} ${styles.researchRow}`}>
         <h2>Research</h2>
-        <Link href="/preview/research" className={styles.research} tabIndex={0}>
+        <Link href="/research" className={styles.research} tabIndex={0}>
           View research
           <ArrowUpRight aria-hidden="true" size="1em" strokeWidth={1.75} />
         </Link>

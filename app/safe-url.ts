@@ -25,7 +25,7 @@ export function safeNavigationUrl(value: string | null | undefined): string | nu
 export function safeMediaUrl(value: string | null | undefined): string | null {
   const trimmed = value?.trim() ?? "";
   if (!trimmed || hasControlCharacter(trimmed)) return null;
-  if (trimmed.startsWith("/preview/certificate-file?") && !trimmed.includes("\\")) return trimmed;
+  if (trimmed.startsWith("/certificate-file?") && !trimmed.includes("\\")) return trimmed;
 
   try {
     const url = new URL(trimmed);

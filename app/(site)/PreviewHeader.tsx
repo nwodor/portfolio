@@ -18,11 +18,11 @@ export default function PreviewHeader({ dark, onToggle }: HeaderProps) {
     <header className={styles.header}>
       <Link
         className={styles.home}
-        href="/preview"
+        href="/"
         aria-label="NWODOR home"
         tabIndex={0}
         onNavigate={(event) => {
-          if (window.location.pathname !== "/preview") return;
+          if (window.location.pathname !== "/") return;
           event.preventDefault();
           window.scrollTo(0, 0);
         }}

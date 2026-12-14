@@ -40,7 +40,7 @@ export function listFolderCertificates(): FolderCertificate[] {
   return names.map((name) => ({
     name,
     title: titleFrom(name),
-    href: `/preview/certificate-file?name=${encodeURIComponent(name)}`,
+    href: `/certificate-file?name=${encodeURIComponent(name)}`,
     kind: kindFrom(name),
   }));
 }

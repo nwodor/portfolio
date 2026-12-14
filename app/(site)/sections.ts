@@ -7,6 +7,6 @@ export const galleries = [
 ] as const;
 
 export const sections = [
-  { label: "Credentials", href: "/preview", icon: IdCard },
-  ...galleries.map(({ slug, label, icon }) => ({ label, href: `/preview/${slug}`, icon })),
+  { label: "Credentials", href: "/", icon: IdCard },
+  ...galleries.map(({ slug, label, icon }) => ({ label, href: `/${slug}`, icon })),
 ] as const;

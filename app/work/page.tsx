@@ -1,5 +1,5 @@
 import { redirect } from "next/navigation";
 
 export default function WorkPage() {
-  redirect("/preview/projects");
+  redirect("/projects");
 }

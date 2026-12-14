@@ -11,6 +11,15 @@ const nextConfig: NextConfig = {
   images: {
     unoptimized: true,
   },
+  async redirects() {
+    return [
+      { source: "/preview", destination: "/", permanent: true },
+      { source: "/preview/projects", destination: "/projects", permanent: true },
+      { source: "/preview/research", destination: "/research", permanent: true },
+      { source: "/preview/certificates", destination: "/certificates", permanent: true },
+      { source: "/preview/certificate-file", destination: "/certificate-file", permanent: true },
+    ];
+  },
 };
 
 export default nextConfig;
