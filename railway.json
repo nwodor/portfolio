@@ -6,7 +6,7 @@
   },
   "deploy": {
     "startCommand": "HOSTNAME=0.0.0.0 npm start",
-    "healthcheckPath": "/",
+    "healthcheckPath": "/preview",
     "healthcheckTimeout": 100,
     "restartPolicyType": "ON_FAILURE",
     "restartPolicyMaxRetries": 3
