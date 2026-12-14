@@ -16,7 +16,7 @@ export const metadata: Metadata = {
     default: "Nwodor",
     template: "%s | Nwodor",
   },
-  robots: { index: false, follow: false },
+  robots: { index: true, follow: true },
 };
 
 export const viewport: Viewport = { viewportFit: "cover" };
