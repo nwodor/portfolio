@@ -5,7 +5,6 @@
   "scripts": {
     "dev": "next dev",
     "preview": "next dev --hostname 127.0.0.1 --port 3001",
-    "dev:ai": "node scripts/dev-ask-ai.mjs",
     "build": "next build && node scripts/copy-standalone-assets.mjs",
     "start": "node .next/standalone/server.js",
     "lint": "eslint .",
