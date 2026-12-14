@@ -60,14 +60,12 @@ function jsonResponse(status: number, body: unknown, headers: HeadersInit = {}) 
 }
 
 function getClientId(request: Request) {
-  const forwardedFor = request.headers.get("x-forwarded-for");
-  if (forwardedFor) {
-    const hops = forwardedFor.split(",").map((part) => part.trim()).filter(Boolean);
-    const observedByProxy = hops[hops.length - 1];
-    if (observedByProxy) return observedByProxy;
-  }
-
-  return request.headers.get("x-real-ip") || "unknown";
+  // Railway's public edge sets X-Real-IP to the visitor. The last
+  // X-Forwarded-For hop is Railway's own proxy, so using it would put
+  // every visitor in one shared bucket.
+  const realIp = request.headers.get("x-real-ip")?.trim();
+  if (realIp) return realIp;
+  return "unknown";
 }
 
 function checkRateLimit(request: Request) {
