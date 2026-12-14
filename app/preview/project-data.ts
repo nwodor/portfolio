@@ -1,4 +1,10 @@
-import { getLibraryEntries, saveLibraryEntry, type StoredFile } from "../blog-data";
+import {
+  getLibraryEntries,
+  removeLibraryEntry,
+  replaceLibraryEntry,
+  saveLibraryEntry,
+  type StoredFile,
+} from "../blog-data";
 
 export type PortfolioProject = {
   id: string;
@@ -46,7 +52,7 @@ export async function loadProjects(): Promise<PortfolioProject[]> {
   });
 }
 
-export async function publishProject(draft: ProjectDraft): Promise<PortfolioProject> {
+function projectRecord(draft: ProjectDraft) {
   const title = draft.title.trim();
   const status = draft.status.trim();
   const summary = draft.summary.trim();
@@ -57,29 +63,54 @@ export async function publishProject(draft: ProjectDraft): Promise<PortfolioProj
     throw new Error("Title and summary are required.");
   }
 
-  const saved = await saveLibraryEntry({
-    section: "project",
-    title,
-    content: summary,
-    tag: "Project",
-    kind: "",
-    href,
-    status,
-    tags,
-    issuer: "",
-    recordedDate: "",
-    imageUrl: draft.files.find((file) => file.contentType.startsWith("image/"))?.url ?? "",
-    files: draft.files,
-  });
-
   return {
-    id: saved.id,
     title,
     status,
     summary,
-    tags,
     href,
-    wip: WIP_STATUS.test(status),
-    files: draft.files,
+    tags,
+    entry: {
+      section: "project" as const,
+      title,
+      content: summary,
+      tag: "Project",
+      kind: "",
+      href,
+      status,
+      tags,
+      issuer: "",
+      recordedDate: "",
+      imageUrl: draft.files.find((file) => file.contentType.startsWith("image/"))?.url ?? "",
+      files: draft.files,
+    },
   };
+}
+
+function asProject(id: string, draft: ReturnType<typeof projectRecord>, files: StoredFile[]): PortfolioProject {
+  return {
+    id,
+    title: draft.title,
+    status: draft.status,
+    summary: draft.summary,
+    tags: draft.tags,
+    href: draft.href,
+    wip: WIP_STATUS.test(draft.status),
+    files,
+  };
+}
+
+export async function publishProject(draft: ProjectDraft): Promise<PortfolioProject> {
+  const record = projectRecord(draft);
+  const saved = await saveLibraryEntry(record.entry);
+  return asProject(saved.id, record, draft.files);
+}
+
+export async function updateProject(id: string, draft: ProjectDraft): Promise<PortfolioProject> {
+  const record = projectRecord(draft);
+  await replaceLibraryEntry(id, record.entry);
+  return asProject(id, record, draft.files);
+}
+
+export async function deleteProject(id: string): Promise<void> {
+  await removeLibraryEntry(id);
 }

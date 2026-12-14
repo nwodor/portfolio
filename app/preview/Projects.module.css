@@ -28,9 +28,49 @@
   letter-spacing: -0.012em;
 }
 
+.status {
+  margin-top: 0.35rem;
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.0875em;
+  line-height: 1.25;
+  text-transform: uppercase;
+}
+
 .summary {
   margin-top: 0.4375rem;
   color: var(--body);
+}
+
+.files {
+  margin: 0.65rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.files a {
+  color: var(--ink);
+}
+
+.owner {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  margin-top: 0.65rem;
+}
+
+.ownerButton {
+  min-height: 44px;
+  padding: 0;
+  color: inherit;
+  background: none;
+  border: 0;
+  font: inherit;
+  line-height: 1.4;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
 }
 
 .link {

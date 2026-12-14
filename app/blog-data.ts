@@ -2,6 +2,7 @@ import { getApps, initializeApp } from "firebase/app";
 import {
   addDoc,
   collection,
+  deleteDoc,
   doc,
   getDocsFromServer,
   getFirestore,
@@ -251,6 +252,49 @@ export async function saveLibraryEntry(
       year: "numeric",
     }),
   };
+}
+
+function libraryFields(draft: Omit<LibraryEntry, "id" | "date">) {
+  return {
+    section: draft.section,
+    title: draft.title,
+    tag: draft.tag,
+    content: draft.content,
+    contentHtml: "",
+    imageUrl: draft.imageUrl,
+    files: draft.files,
+    kind: draft.kind,
+    href: draft.href,
+    status: draft.status,
+    tags: draft.tags,
+    issuer: draft.issuer,
+    recordedDate: draft.recordedDate,
+  };
+}
+
+export async function replaceLibraryEntry(
+  id: string,
+  draft: Omit<LibraryEntry, "id" | "date">,
+): Promise<void> {
+  const db = getFirestore(firestoreApp());
+  const entry = doc(db, "posts", id);
+  try {
+    await updateDoc(entry, libraryFields(draft));
+  } catch (error) {
+    if (!isPermissionDenied(error)) throw error;
+    await updateDoc(entry, {
+      title: draft.title,
+      tag: draft.tag,
+      content: draft.content,
+      contentHtml: libraryMarker(draft),
+      imageUrl: draft.imageUrl,
+    });
+  }
+}
+
+export async function removeLibraryEntry(id: string): Promise<void> {
+  const db = getFirestore(firestoreApp());
+  await deleteDoc(doc(db, "posts", id));
 }
 
 export async function attachLibraryFiles(id: string, files: StoredFile[], imageUrl: string): Promise<void> {

@@ -1,4 +1,10 @@
-import { getLibraryEntries, saveLibraryEntry, type StoredFile } from "../blog-data";
+import {
+  getLibraryEntries,
+  removeLibraryEntry,
+  replaceLibraryEntry,
+  saveLibraryEntry,
+  type StoredFile,
+} from "../blog-data";
 
 export type CertificateItem = {
   id: string;
@@ -54,4 +60,36 @@ export async function publishCertificate(draft: CertificateDraft): Promise<Certi
   });
 
   return { id: saved.id, title, issuer, date, href, files: draft.files };
+}
+
+export async function updateCertificate(id: string, draft: CertificateDraft): Promise<CertificateItem> {
+  const title = draft.title.trim();
+  const issuer = draft.issuer.trim();
+  const date = draft.date.trim();
+  const href = draft.href.trim();
+
+  if (!title || !issuer) {
+    throw new Error("Title and issuer are required.");
+  }
+
+  await replaceLibraryEntry(id, {
+    section: "certificate",
+    title,
+    content: issuer,
+    tag: "Certificate",
+    kind: "",
+    href,
+    status: "",
+    tags: [],
+    issuer,
+    recordedDate: date,
+    imageUrl: draft.files.find((file) => file.contentType.startsWith("image/"))?.url ?? "",
+    files: draft.files,
+  });
+
+  return { id, title, issuer, date, href, files: draft.files };
+}
+
+export async function deleteCertificate(id: string): Promise<void> {
+  await removeLibraryEntry(id);
 }

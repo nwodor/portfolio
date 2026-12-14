@@ -7,6 +7,7 @@ const standaloneDir = join(root, ".next", "standalone");
 const copies = [
   [join(root, "public"), join(standaloneDir, "public")],
   [join(root, ".next", "static"), join(standaloneDir, ".next", "static")],
+  [join(root, "certificates"), join(standaloneDir, "certificates")],
 ];
 
 for (const [source, destination] of copies) {

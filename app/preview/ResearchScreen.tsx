@@ -1,13 +1,15 @@
 "use client";
 
 import { useEffect, useId, useState, type FormEvent } from "react";
-import { attachLibraryFiles } from "../blog-data";
+import { attachLibraryFiles, type StoredFile } from "../blog-data";
 import styles from "./Content.module.css";
 import FileField from "./FileField";
 import research from "./Research.module.css";
 import {
+  deleteResearch,
   loadResearch,
   publishResearch,
+  updateResearch,
   type ResearchDraft,
   type ResearchItem,
 } from "./research-data";
@@ -47,6 +49,8 @@ export default function ResearchScreen() {
   const [items, setItems] = useState<ResearchItem[]>([]);
   const [ready, setReady] = useState(false);
   const [draft, setDraft] = useState(emptyDraft);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [keptFiles, setKeptFiles] = useState<StoredFile[]>([]);
   const [files, setFiles] = useState<File[]>([]);
   const [status, setStatus] = useState("");
   const [failed, setFailed] = useState(false);
@@ -77,15 +81,17 @@ export default function ResearchScreen() {
     setStatus("Publishing...");
 
     try {
+      const previous = keptFiles;
+      const payload = {
+        title: draft.title,
+        summary: draft.summary,
+        kind: draft.kind,
+        href: draft.href,
+        files: editingId ? previous : [],
+      };
       let saved: ResearchItem;
       try {
-        saved = await publishResearch({
-          title: draft.title,
-          summary: draft.summary,
-          kind: draft.kind,
-          href: draft.href,
-          files: [],
-        });
+        saved = editingId ? await updateResearch(editingId, payload) : await publishResearch(payload);
       } catch (error) {
         setFailed(true);
         setStatus(explainSaveError(error, "Unable to publish research."));
@@ -93,6 +99,8 @@ export default function ResearchScreen() {
       }
 
       setDraft(emptyDraft);
+      setEditingId(null);
+      setKeptFiles([]);
       setFiles([]);
       try {
         setItems(await loadResearch());
@@ -102,15 +110,20 @@ export default function ResearchScreen() {
       }
 
       if (selected.length === 0) {
-        setStatus("Saved to Firebase.");
+        setStatus(editingId ? "Research updated." : "Saved to Firebase.");
         return;
       }
 
       try {
         setStatus("Uploading files...");
         const stored = await uploadOwnerFiles(selected, uid);
-        const imageUrl = stored.find((file) => isPicture(file))?.url ?? "";
-        await attachLibraryFiles(saved.id, stored, imageUrl);
+        const nextFiles = [...previous, ...stored];
+        const imageUrl = nextFiles.find((file) => isPicture(file))?.url ?? "";
+        if (editingId) {
+          await updateResearch(saved.id, { ...payload, files: nextFiles });
+        } else {
+          await attachLibraryFiles(saved.id, nextFiles, imageUrl);
+        }
       } catch (error) {
         setFailed(true);
         setStatus(
@@ -125,7 +138,7 @@ export default function ResearchScreen() {
       } catch {
         // Files are already attached to the saved entry.
       }
-      setStatus("Saved to Firebase.");
+      setStatus(editingId ? "Research and files updated." : "Saved to Firebase.");
     } finally {
       setBusy(false);
     }
@@ -141,9 +154,11 @@ export default function ResearchScreen() {
       <h1>Research</h1>
       {user ? (
         <form className={research.form} onSubmit={(event) => void handleSubmit(event)}>
-          <h2 className={research.formTitle}>Add research</h2>
+          <h2 className={research.formTitle}>{editingId ? "Edit research" : "Add research"}</h2>
           <p className={research.lead}>
-            An article, update, or 3D model on this page. The title and summary are saved to Firebase.
+            {editingId
+              ? "Update this entry. Changes are saved to Firebase."
+              : "An article, update, or 3D model on this page. The title and summary are saved to Firebase."}
           </p>
           <div className={research.field}>
             <label htmlFor={titleId}>Title</label>
@@ -200,12 +215,34 @@ export default function ResearchScreen() {
               onChange={(event) => setDraft((current) => ({ ...current, href: event.target.value }))}
             />
           </div>
-          <FileField id={`${formId}-files`} files={files} onChange={setFiles} />
+          <FileField
+            id={`${formId}-files`}
+            files={files}
+            stored={keptFiles}
+            onChange={setFiles}
+            onRemoveStored={(url) => setKeptFiles((current) => current.filter((file) => file.url !== url))}
+          />
           <p className={research.note}>SVG and images, including renders of 3D models.</p>
           <div className={research.actions}>
             <button className={research.textButton} type="submit" disabled={busy}>
-              Publish research
+              {editingId ? "Save changes" : "Publish research"}
             </button>
+            {editingId ? (
+              <button
+                className={research.textButton}
+                type="button"
+                disabled={busy}
+                onClick={() => {
+                  setDraft(emptyDraft);
+                  setEditingId(null);
+                  setKeptFiles([]);
+                  setFiles([]);
+                  setStatus("");
+                }}
+              >
+                Cancel
+              </button>
+            ) : null}
           </div>
           {status ? (
             <p className={failed ? research.error : research.note} role={failed ? "alert" : "status"}>
@@ -253,6 +290,48 @@ export default function ResearchScreen() {
                       </li>
                     ))}
                   </ul>
+                ) : null}
+                {user ? (
+                  <div className={research.owner}>
+                    <button
+                      className={research.textButton}
+                      type="button"
+                      onClick={() => {
+                        setEditingId(item.id);
+                        setDraft({
+                          title: item.title,
+                          summary: item.summary,
+                          kind: item.kind,
+                          href: item.href,
+                          files: item.files,
+                        });
+                        setKeptFiles(item.files);
+                        setFiles([]);
+                        setStatus("");
+                        window.scrollTo({ top: 0, behavior: "smooth" });
+                      }}
+                    >
+                      Edit
+                    </button>
+                    <button
+                      className={research.textButton}
+                      type="button"
+                      onClick={() => {
+                        if (!window.confirm(`Delete “${item.title}”? This removes it from the site.`)) return;
+                        void deleteResearch(item.id)
+                          .then(() => {
+                            setItems((current) => current.filter((entry) => entry.id !== item.id));
+                            setEditingId((current) => (current === item.id ? null : current));
+                          })
+                          .catch(() => {
+                            setFailed(true);
+                            setStatus("Unable to delete that research entry. Stay signed in and try again.");
+                          });
+                      }}
+                    >
+                      Delete
+                    </button>
+                  </div>
                 ) : null}
               </li>
             );

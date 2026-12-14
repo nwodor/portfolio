@@ -6,7 +6,7 @@ import styles from "./Content.module.css";
 export default function PreviewHome() {
   return (
     <article className={styles.home}>
-      <h1 className={styles.name}>Nwodor</h1>
+      <h1 className={styles.name}>Success Nwodor-Joseph</h1>
 
       <section className={`${styles.row} ${styles.bioRow}`}>
         <h2 className={styles.about}>About</h2>

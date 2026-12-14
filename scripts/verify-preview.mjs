@@ -4,7 +4,7 @@ import { JSDOM } from "jsdom";
 
 const origin = `http://127.0.0.1:${process.env.PORT || 3000}`;
 const pages = new Map([
-  ["/preview", "Nwodor"],
+  ["/preview", "Success Nwodor-Joseph"],
   ["/preview/projects", "Projects"],
   ["/preview/research", "Research"],
   ["/preview/certificates", "Certificates"],

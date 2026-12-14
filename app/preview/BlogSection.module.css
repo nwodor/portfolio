@@ -119,6 +119,26 @@
   cursor: pointer;
 }
 
+.owner {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  margin: -0.15rem 0 0.85rem;
+}
+
+.ownerButton {
+  min-height: 44px;
+  padding: 0;
+  color: inherit;
+  background: none;
+  border: 0;
+  font: inherit;
+  line-height: 1.4;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+
 .open .toggle {
   padding-bottom: 0.65rem;
 }

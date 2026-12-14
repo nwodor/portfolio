@@ -1,13 +1,16 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type FormEvent } from "react";
-import { Award } from "lucide-react";
-import { attachLibraryFiles } from "../blog-data";
+import { useEffect, useId, useState, type FormEvent } from "react";
+import { attachLibraryFiles, type StoredFile } from "../blog-data";
+import CertificateFolders, { type CertificateFolderItem } from "./CertificateFolder";
+import type { FolderCertificate } from "./certificate-files";
 import galleryStyles from "./Content.module.css";
 import styles from "./Certificates.module.css";
 import {
+  deleteCertificate,
   loadCertificates,
   publishCertificate,
+  updateCertificate,
   type CertificateDraft,
   type CertificateItem,
 } from "./certificate-data";
@@ -33,17 +36,21 @@ function isCertificatePicture(file: CertificateItem["files"][number]) {
   );
 }
 
-export default function CertificatesScreen() {
+export default function CertificatesScreen({
+  folderCertificates,
+}: {
+  folderCertificates: FolderCertificate[];
+}) {
   const { user } = useAdminAuth();
   const formId = useId();
-  const dialogRef = useRef<HTMLDialogElement>(null);
   const [certificates, setCertificates] = useState<CertificateItem[]>([]);
   const [draft, setDraft] = useState(emptyDraft);
+  const [editingId, setEditingId] = useState<string | null>(null);
+  const [keptFiles, setKeptFiles] = useState<StoredFile[]>([]);
   const [files, setFiles] = useState<File[]>([]);
   const [status, setStatus] = useState("");
   const [failed, setFailed] = useState(false);
   const [busy, setBusy] = useState(false);
-  const [openId, setOpenId] = useState<string | null>(null);
 
   useEffect(() => {
     let ignore = false;
@@ -57,54 +64,48 @@ export default function CertificatesScreen() {
     };
   }, []);
 
-  useEffect(() => {
-    const dialog = dialogRef.current;
-    if (!dialog) return;
-
-    if (!openId) {
-      if (dialog.open) dialog.close();
-      return;
-    }
-
-    if (!dialog.open) dialog.showModal();
-  }, [openId]);
-
-  useEffect(() => {
-    if (!openId) return;
-    if (!certificates.some((item) => item.id === openId)) setOpenId(null);
-  }, [certificates, openId]);
-
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     if (!user) return;
 
     const selected = files;
     const uid = user.uid;
+    const previous = keptFiles;
+    const payload = {
+      title: draft.title,
+      issuer: draft.issuer,
+      date: draft.date,
+      href: draft.href,
+      files: editingId ? previous : [],
+    };
 
     try {
       setBusy(true);
       setFailed(false);
       setStatus("Publishing...");
-      const saved = await publishCertificate({
-        title: draft.title,
-        issuer: draft.issuer,
-        date: draft.date,
-        href: draft.href,
-        files: [],
-      });
+      const saved = editingId
+        ? await updateCertificate(editingId, payload)
+        : await publishCertificate(payload);
       setDraft(emptyDraft);
+      setEditingId(null);
+      setKeptFiles([]);
       setFiles([]);
       setCertificates(await loadCertificates());
-      setStatus("Certificate saved to Firebase.");
+      setStatus(editingId ? "Certificate updated." : "Certificate saved to Firebase.");
 
       if (selected.length) {
         try {
           setStatus("Uploading files...");
           const stored = await uploadOwnerFiles(selected, uid);
-          const imageUrl = stored.find(isCertificatePicture)?.url ?? "";
-          await attachLibraryFiles(saved.id, stored, imageUrl);
+          const nextFiles = [...previous, ...stored];
+          const imageUrl = nextFiles.find(isCertificatePicture)?.url ?? "";
+          if (editingId) {
+            await updateCertificate(saved.id, { ...payload, files: nextFiles });
+          } else {
+            await attachLibraryFiles(saved.id, nextFiles, imageUrl);
+          }
           setCertificates(await loadCertificates());
-          setStatus("Certificate and files saved to Firebase.");
+          setStatus(editingId ? "Certificate and files updated." : "Certificate and files saved to Firebase.");
         } catch (error) {
           setFailed(true);
           setStatus(
@@ -124,17 +125,73 @@ export default function CertificatesScreen() {
   const issuerId = `${formId}-issuer`;
   const dateId = `${formId}-date`;
   const linkId = `${formId}-link`;
-  const dialogTitleId = `${formId}-dialog-title`;
-  const openCertificate = certificates.find((item) => item.id === openId) ?? null;
-  const pictures = openCertificate?.files.filter(isCertificatePicture) ?? [];
+  const folderItems: CertificateFolderItem[] = [
+    ...folderCertificates.map((item) => ({
+      key: `folder:${item.name}`,
+      title: item.title,
+      pdfSrc: item.kind === "pdf" ? item.href : undefined,
+      imageSrc: item.kind === "image" ? item.href : undefined,
+      fileHref: item.kind === "file" ? item.href : undefined,
+      fileName: item.name,
+    })),
+    ...certificates.map((item) => {
+      const picture = item.files.find(isCertificatePicture);
+      const pdf = item.files.find(
+        (file) => file.contentType === "application/pdf" || file.name.toLowerCase().endsWith(".pdf"),
+      );
+      const detail = [item.issuer, item.date].filter(Boolean).join(" · ");
+      return {
+        key: `saved:${item.id}`,
+        title: item.title,
+        detail,
+        pdfSrc: pdf?.url,
+        imageSrc: picture?.url,
+        linkHref: item.href.trim() || undefined,
+        onEdit: user
+          ? () => {
+              setEditingId(item.id);
+              setDraft({
+                title: item.title,
+                issuer: item.issuer,
+                date: item.date,
+                href: item.href,
+                files: item.files,
+              });
+              setKeptFiles(item.files);
+              setFiles([]);
+              setStatus("");
+              window.scrollTo({ top: 0, behavior: "smooth" });
+            }
+          : undefined,
+        onDelete: user
+          ? () => {
+              if (!window.confirm(`Delete “${item.title}”? This removes it from the site.`)) return;
+              void deleteCertificate(item.id)
+                .then(async () => {
+                  setCertificates(await loadCertificates());
+                  setEditingId((current) => (current === item.id ? null : current));
+                })
+                .catch(() => {
+                  setFailed(true);
+                  setStatus("Unable to delete that certificate. Stay signed in and try again.");
+                });
+            }
+          : undefined,
+      };
+    }),
+  ];
 
   return (
     <article className={galleryStyles.gallery}>
       <h1>Certificates</h1>
       {user ? (
         <form className={styles.form} onSubmit={(event) => void handleSubmit(event)}>
-          <h2 className={styles.formHeading}>Add a certificate</h2>
-          <p className={styles.lead}>A certificate on this page. The title is saved to Firebase.</p>
+          <h2 className={styles.formHeading}>{editingId ? "Edit certificate" : "Add a certificate"}</h2>
+          <p className={styles.lead}>
+            {editingId
+              ? "Update this certificate. Changes are saved to Firebase."
+              : "A certificate on this page. The title is saved to Firebase."}
+          </p>
           <div className={styles.field}>
             <label htmlFor={titleId}>Title</label>
             <input
@@ -182,11 +239,33 @@ export default function CertificatesScreen() {
               onChange={(event) => setDraft((current) => ({ ...current, href: event.target.value }))}
             />
           </div>
-          <FileField id={`${formId}-files`} files={files} onChange={setFiles} />
+          <FileField
+            id={`${formId}-files`}
+            files={files}
+            stored={keptFiles}
+            onChange={setFiles}
+            onRemoveStored={(url) => setKeptFiles((current) => current.filter((file) => file.url !== url))}
+          />
           <div className={styles.actions}>
             <button className={styles.submit} type="submit" disabled={busy}>
-              Publish certificate
+              {editingId ? "Save changes" : "Publish certificate"}
             </button>
+            {editingId ? (
+              <button
+                className={styles.submit}
+                type="button"
+                disabled={busy}
+                onClick={() => {
+                  setDraft(emptyDraft);
+                  setEditingId(null);
+                  setKeptFiles([]);
+                  setFiles([]);
+                  setStatus("");
+                }}
+              >
+                Cancel
+              </button>
+            ) : null}
           </div>
           {status ? (
             <p className={failed ? styles.error : styles.note} role={failed ? "alert" : "status"}>
@@ -195,67 +274,11 @@ export default function CertificatesScreen() {
           ) : null}
         </form>
       ) : null}
-      {certificates.length === 0 ? (
-        <p className={styles.empty}>No certificates yet.</p>
+      {folderItems.length > 0 ? (
+        <CertificateFolders items={folderItems} />
       ) : (
-        <ul className={styles.grid}>
-          {certificates.map((item) => {
-            const href = item.href.trim();
-            return (
-              <li key={item.id} className={styles.tile}>
-                <button
-                  type="button"
-                  className={styles.view}
-                  aria-label={`View ${item.title}`}
-                  onClick={() => setOpenId(item.id)}
-                >
-                  <Award aria-hidden="true" size={22} strokeWidth={1.5} />
-                </button>
-                <h2 className={styles.tileTitle}>
-                  {href ? (
-                    <a href={href} target="_blank" rel="noopener noreferrer">
-                      {item.title}
-                    </a>
-                  ) : (
-                    item.title
-                  )}
-                </h2>
-                <p className={styles.issuer}>{item.issuer}</p>
-                {item.date ? <p className={styles.date}>{item.date}</p> : null}
-              </li>
-            );
-          })}
-        </ul>
+        <p className={styles.empty}>No certificates yet.</p>
       )}
-      <dialog
-        ref={dialogRef}
-        className={styles.dialog}
-        aria-labelledby={openCertificate ? dialogTitleId : undefined}
-        onClose={() => setOpenId(null)}
-      >
-        <div className={styles.dialogBar}>
-          <h2 id={dialogTitleId} className={styles.dialogTitle}>
-            {openCertificate?.title ?? "Certificate"}
-          </h2>
-          <button type="button" className={styles.close} onClick={() => dialogRef.current?.close()}>
-            Close
-          </button>
-        </div>
-        {openCertificate && pictures.length > 0 ? (
-          <div className={styles.pictures}>
-            {pictures.map((file, index) => (
-              <img
-                key={`${file.name}-${index}`}
-                className={styles.picture}
-                src={file.url}
-                alt={pictures.length > 1 ? `${openCertificate.title} — ${file.name}` : openCertificate.title}
-              />
-            ))}
-          </div>
-        ) : openCertificate ? (
-          <p className={styles.missing}>No picture saved for this certificate yet.</p>
-        ) : null}
-      </dialog>
     </article>
   );
 }

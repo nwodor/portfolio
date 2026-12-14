@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { galleries } from "../sections";
+import { listFolderCertificates } from "../certificate-files";
 import CertificatesScreen from "../CertificatesScreen";
 import { seedProjects } from "../project-data";
 import ProjectsScreen from "../ProjectsScreen";
@@ -35,7 +36,7 @@ export default async function GalleryPage(props: PageProps) {
   }
 
   if (gallery.slug === "certificates") {
-    return <CertificatesScreen />;
+    return <CertificatesScreen folderCertificates={listFolderCertificates()} />;
   }
 
   return notFound();

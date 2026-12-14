@@ -34,9 +34,13 @@ function PostImage({ src, alt }: { src: string; alt: string }) {
 export default function BlogSection({
   posts,
   composer,
+  onEdit,
+  onDelete,
 }: {
   posts: Post[];
   composer?: ReactNode;
+  onEdit?: (post: Post) => void;
+  onDelete?: (post: Post) => void;
 }) {
   const [openId, setOpenId] = useState<string | null>(null);
 
@@ -89,6 +93,16 @@ export default function BlogSection({
                   {open ? (
                     <div className={styles.full} onClick={() => toggle(post.id)}>
                       {post.content}
+                    </div>
+                  ) : null}
+                  {onEdit && onDelete ? (
+                    <div className={styles.owner}>
+                      <button className={styles.ownerButton} type="button" onClick={() => onEdit(post)}>
+                        Edit
+                      </button>
+                      <button className={styles.ownerButton} type="button" onClick={() => onDelete(post)}>
+                        Delete
+                      </button>
                     </div>
                   ) : null}
                 </article>

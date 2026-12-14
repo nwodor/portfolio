@@ -6,7 +6,15 @@ function linkHref(href: string | null | undefined) {
   return value.length > 0 ? value : null;
 }
 
-export default function ProjectList({ projects }: { projects: PortfolioProject[] }) {
+export default function ProjectList({
+  projects,
+  onEdit,
+  onDelete,
+}: {
+  projects: PortfolioProject[];
+  onEdit?: (project: PortfolioProject) => void;
+  onDelete?: (project: PortfolioProject) => void;
+}) {
   if (projects.length === 0) {
     return <p className={styles.empty}>No projects yet.</p>;
   }
@@ -19,11 +27,33 @@ export default function ProjectList({ projects }: { projects: PortfolioProject[]
           <li key={project.id} className={styles.item}>
             <article>
               <h2 className={styles.title}>{project.title}</h2>
+              {project.status ? <p className={styles.status}>{project.status}</p> : null}
               <p className={styles.summary}>{project.summary}</p>
               {href ? (
                 <a className={styles.link} href={href} target="_blank" rel="noopener noreferrer">
                   {href}
                 </a>
+              ) : null}
+              {project.files.length > 0 ? (
+                <ul className={styles.files}>
+                  {project.files.map((file) => (
+                    <li key={file.url}>
+                      <a href={file.url} target="_blank" rel="noopener noreferrer">
+                        {file.name}
+                      </a>
+                    </li>
+                  ))}
+                </ul>
+              ) : null}
+              {onEdit && onDelete ? (
+                <div className={styles.owner}>
+                  <button className={styles.ownerButton} type="button" onClick={() => onEdit(project)}>
+                    Edit
+                  </button>
+                  <button className={styles.ownerButton} type="button" onClick={() => onDelete(project)}>
+                    Delete
+                  </button>
+                </div>
               ) : null}
             </article>
           </li>

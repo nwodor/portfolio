@@ -3,9 +3,9 @@
 import { useEffect, useId, useState, type FormEvent } from "react";
 import { getApps, initializeApp } from "firebase/app";
 import { getAuth, onAuthStateChanged, signOut, type Auth, type User } from "firebase/auth";
-import { attachLibraryFiles, firebaseConfig } from "../blog-data";
+import { attachLibraryFiles, firebaseConfig, type StoredFile } from "../blog-data";
 import FileField from "./FileField";
-import { publishProject, type PortfolioProject } from "./project-data";
+import { publishProject, updateProject, type PortfolioProject } from "./project-data";
 import { explainSaveError, uploadOwnerFiles } from "./upload-file";
 import styles from "./ProjectAdmin.module.css";
 
@@ -13,6 +13,7 @@ const emptyProject = {
   title: "",
   summary: "",
   link: "",
+  status: "",
 };
 
 function messageFrom(error: unknown, fallback: string) {
@@ -30,8 +31,12 @@ function isUrlOrPath(value: string) {
 }
 
 export default function ProjectAdmin({
+  editing,
+  onCancelEdit,
   onPublished,
 }: {
+  editing?: PortfolioProject | null;
+  onCancelEdit?: () => void;
   onPublished: (project: PortfolioProject) => void;
 }) {
   const formId = useId();
@@ -40,6 +45,7 @@ export default function ProjectAdmin({
   const [loginStatus, setLoginStatus] = useState("");
   const [loginFailed, setLoginFailed] = useState(false);
   const [project, setProject] = useState(emptyProject);
+  const [keptFiles, setKeptFiles] = useState<StoredFile[]>([]);
   const [files, setFiles] = useState<File[]>([]);
   const [publishStatus, setPublishStatus] = useState("");
   const [publishFailed, setPublishFailed] = useState(false);
@@ -68,6 +74,25 @@ export default function ProjectAdmin({
 
     return () => unsubscribe();
   }, []);
+
+  useEffect(() => {
+    if (!editing) {
+      setProject(emptyProject);
+      setKeptFiles([]);
+      setFiles([]);
+      return;
+    }
+    setProject({
+      title: editing.title,
+      summary: editing.summary,
+      link: editing.href,
+      status: editing.status,
+    });
+    setKeptFiles(editing.files);
+    setFiles([]);
+    setPublishFailed(false);
+    setPublishStatus("");
+  }, [editing]);
 
   async function handleLogout() {
     if (!auth) {
@@ -117,19 +142,28 @@ export default function ProjectAdmin({
       setBusy("publish");
       setPublishFailed(false);
       setPublishStatus("");
-      const saved = await publishProject({ title, status: "", summary, tags: [], href, files: [] });
+      const tags = editing?.tags ?? [];
+      const base = { title, status: project.status.trim(), summary, tags, href, files: keptFiles };
+      const saved = editing ? await updateProject(editing.id, base) : await publishProject({ ...base, files: [] });
       setProject(emptyProject);
+      setKeptFiles([]);
       setFiles([]);
       onPublished(saved);
-      setPublishStatus("Project saved to Firebase.");
+      onCancelEdit?.();
+      setPublishStatus(editing ? "Project updated." : "Project saved to Firebase.");
 
       if (files.length) {
         try {
           const stored = await uploadOwnerFiles(files, user.uid);
-          const imageUrl = stored.find((file) => file.contentType.startsWith("image/"))?.url ?? "";
-          await attachLibraryFiles(saved.id, stored, imageUrl);
-          onPublished({ ...saved, files: stored });
-          setPublishStatus("Project and files saved to Firebase.");
+          const nextFiles = [...keptFiles, ...stored];
+          const imageUrl = nextFiles.find((file) => file.contentType.startsWith("image/"))?.url ?? "";
+          if (editing) {
+            onPublished(await updateProject(editing.id, { ...base, files: nextFiles }));
+          } else {
+            await attachLibraryFiles(saved.id, nextFiles, imageUrl);
+            onPublished({ ...saved, files: nextFiles });
+          }
+          setPublishStatus(editing ? "Project and files updated." : "Project and files saved to Firebase.");
         } catch (error) {
           setPublishFailed(true);
           setPublishStatus(
@@ -147,6 +181,7 @@ export default function ProjectAdmin({
 
   const titleId = `${formId}-title`;
   const summaryId = `${formId}-summary`;
+  const statusId = `${formId}-status`;
   const linkId = `${formId}-link`;
 
   if (!user) return null;
@@ -154,8 +189,12 @@ export default function ProjectAdmin({
   return (
     <div className={styles.admin}>
         <form className={`${styles.form} ${styles.panel}`} onSubmit={(event) => void handlePublish(event)}>
-          <h2 className={styles.heading}>Add a project</h2>
-          <p className={styles.lead}>A short description and the site URL. Both are saved to Firebase.</p>
+          <h2 className={styles.heading}>{editing ? "Edit project" : "Add a project"}</h2>
+          <p className={styles.lead}>
+            {editing
+              ? "Update the description, link, or files. Changes are saved to Firebase."
+              : "A short description and the site URL. Both are saved to Firebase."}
+          </p>
           <div className={styles.field}>
             <label htmlFor={titleId}>Title</label>
             <input
@@ -181,6 +220,18 @@ export default function ProjectAdmin({
             />
           </div>
           <div className={styles.field}>
+            <label htmlFor={statusId}>Status</label>
+            <input
+              className={styles.control}
+              id={statusId}
+              name="status"
+              type="text"
+              placeholder="In progress"
+              value={project.status}
+              onChange={(event) => setProject((draft) => ({ ...draft, status: event.target.value }))}
+            />
+          </div>
+          <div className={styles.field}>
             <label htmlFor={linkId}>URL</label>
             <input
               className={styles.control}
@@ -193,11 +244,33 @@ export default function ProjectAdmin({
               onChange={(event) => setProject((draft) => ({ ...draft, link: event.target.value }))}
             />
           </div>
-          <FileField id={`${formId}-files`} files={files} onChange={setFiles} />
+          <FileField
+            id={`${formId}-files`}
+            files={files}
+            stored={keptFiles}
+            onChange={setFiles}
+            onRemoveStored={(url) => setKeptFiles((current) => current.filter((file) => file.url !== url))}
+          />
           <div className={styles.actions}>
             <button className={styles.textButton} type="submit" disabled={busy === "publish"}>
-              Publish project
+              {editing ? "Save changes" : "Publish project"}
             </button>
+            {editing ? (
+              <button
+                className={styles.textButton}
+                type="button"
+                onClick={() => {
+                  setProject(emptyProject);
+                  setKeptFiles([]);
+                  setFiles([]);
+                  setPublishStatus("");
+                  onCancelEdit?.();
+                }}
+                disabled={busy === "publish"}
+              >
+                Cancel
+              </button>
+            ) : null}
           </div>
           {publishStatus ? (
             <p

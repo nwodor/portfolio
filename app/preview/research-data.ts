@@ -1,4 +1,10 @@
-import { getLibraryEntries, saveLibraryEntry, type StoredFile } from "../blog-data";
+import {
+  getLibraryEntries,
+  removeLibraryEntry,
+  replaceLibraryEntry,
+  saveLibraryEntry,
+  type StoredFile,
+} from "../blog-data";
 
 export type ResearchItem = {
   id: string;
@@ -71,4 +77,39 @@ export async function publishResearch(draft: ResearchDraft): Promise<ResearchIte
     href,
     files: draft.files,
   };
+}
+
+export async function updateResearch(id: string, draft: ResearchDraft): Promise<ResearchItem> {
+  const title = draft.title.trim();
+  const summary = draft.summary.trim();
+  const href = draft.href.trim();
+
+  if (!title || !summary) {
+    throw new Error("Title and summary are required.");
+  }
+
+  if (!isKind(draft.kind)) {
+    throw new Error("Kind must be article, update, or 3d.");
+  }
+
+  await replaceLibraryEntry(id, {
+    section: draft.kind === "article" ? "article" : "research",
+    title,
+    content: summary,
+    tag: draft.kind === "article" ? "Article" : "Research",
+    kind: draft.kind,
+    href,
+    status: "",
+    tags: [],
+    issuer: "",
+    recordedDate: "",
+    imageUrl: draft.files.find((file) => file.contentType.startsWith("image/"))?.url ?? "",
+    files: draft.files,
+  });
+
+  return { id, title, summary, kind: draft.kind, href, files: draft.files };
+}
+
+export async function deleteResearch(id: string): Promise<void> {
+  await removeLibraryEntry(id);
 }

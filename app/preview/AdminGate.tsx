@@ -82,6 +82,7 @@ export default function AdminGate() {
         <div className={styles.panel}>
           {user ? (
             <>
+              <p className={styles.note}>Signed in. Add, edit, or delete the items on this page.</p>
               <button className={styles.action} type="button" onClick={() => void handleSignOut()} disabled={busy}>
                 Log out
               </button>

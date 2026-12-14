@@ -37,3 +37,15 @@
 .names {
   list-style: none;
 }
+
+.remove {
+  margin-left: 0.75rem;
+  padding: 0;
+  color: inherit;
+  background: none;
+  border: 0;
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}

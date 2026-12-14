@@ -190,6 +190,13 @@
   opacity: 0.55;
 }
 
+.owner {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+  margin-top: 0.35rem;
+}
+
 .note,
 .error {
   margin: 0;
