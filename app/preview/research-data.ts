@@ -5,6 +5,7 @@ import {
   saveLibraryEntry,
   type StoredFile,
 } from "../blog-data";
+import { safeNavigationUrl } from "../safe-url";
 
 export type ResearchItem = {
   id: string;
@@ -44,7 +45,10 @@ export async function loadResearch(): Promise<ResearchItem[]> {
 export async function publishResearch(draft: ResearchDraft): Promise<ResearchItem> {
   const title = draft.title.trim();
   const summary = draft.summary.trim();
-  const href = draft.href.trim();
+  const href = safeNavigationUrl(draft.href) ?? "";
+  if (draft.href.trim() && !href) {
+    throw new Error("Use a full http(s) URL or a path starting with /.");
+  }
 
   if (!title || !summary) {
     throw new Error("Title and summary are required.");
@@ -82,7 +86,10 @@ export async function publishResearch(draft: ResearchDraft): Promise<ResearchIte
 export async function updateResearch(id: string, draft: ResearchDraft): Promise<ResearchItem> {
   const title = draft.title.trim();
   const summary = draft.summary.trim();
-  const href = draft.href.trim();
+  const href = safeNavigationUrl(draft.href) ?? "";
+  if (draft.href.trim() && !href) {
+    throw new Error("Use a full http(s) URL or a path starting with /.");
+  }
 
   if (!title || !summary) {
     throw new Error("Title and summary are required.");

@@ -3,6 +3,7 @@
 import dynamic from "next/dynamic";
 import { useEffect, useId, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
+import { safeMediaUrl, safeNavigationUrl } from "../safe-url";
 import styles from "./CertificateFolder.module.css";
 
 const LiquidGlass = dynamic(() => import("liquid-glass-react"), { ssr: false });
@@ -34,7 +35,16 @@ export default function CertificateFolders({ items }: { items: CertificateFolder
   const [pinnedKey, setPinnedKey] = useState<string | null>(null);
   const [overLight, setOverLight] = useState(false);
   const activeKey = pinnedKey ?? hotKey;
-  const active = items.find((item) => item.key === activeKey) ?? null;
+  const activeItem = items.find((item) => item.key === activeKey) ?? null;
+  const active = activeItem
+    ? {
+        ...activeItem,
+        pdfSrc: safeMediaUrl(activeItem.pdfSrc) ?? undefined,
+        imageSrc: safeMediaUrl(activeItem.imageSrc) ?? undefined,
+        fileHref: safeNavigationUrl(activeItem.fileHref) ?? undefined,
+        linkHref: safeNavigationUrl(activeItem.linkHref) ?? undefined,
+      }
+    : null;
 
   useEffect(() => {
     const root = document.querySelector(".nwodor-preview");

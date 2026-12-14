@@ -17,7 +17,7 @@ const contentTypes: Record<string, string> = {
 export async function GET(request: Request) {
   const name = new URL(request.url).searchParams.get("name") ?? "";
   const safeName = path.basename(name);
-  if (!safeName || safeName !== name || safeName.startsWith(".")) {
+  if (!safeName || safeName !== name || safeName.startsWith(".") || /[\u0000-\u001f\u007f]/.test(safeName)) {
     return new NextResponse("Not found", { status: 404 });
   }
 
@@ -28,12 +28,17 @@ export async function GET(request: Request) {
   }
 
   try {
-    const bytes = await readFile(filePath);
     const extension = path.extname(safeName).toLowerCase();
+    const contentType = contentTypes[extension];
+    if (!contentType) return new NextResponse("Not found", { status: 404 });
+
+    const bytes = await readFile(filePath);
+    const downloadName = safeName.replace(/[^A-Za-z0-9._ -]/g, "_");
     return new NextResponse(bytes, {
       headers: {
-        "Content-Type": contentTypes[extension] ?? "application/octet-stream",
-        "Content-Disposition": `inline; filename="${safeName.replace(/"/g, "")}"`,
+        "Content-Type": contentType,
+        "Content-Disposition": `inline; filename="${downloadName}"`,
+        "Content-Security-Policy": "default-src 'none'; sandbox",
         "X-Content-Type-Options": "nosniff",
       },
     });

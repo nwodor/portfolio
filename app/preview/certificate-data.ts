@@ -5,6 +5,7 @@ import {
   saveLibraryEntry,
   type StoredFile,
 } from "../blog-data";
+import { safeNavigationUrl } from "../safe-url";
 
 export type CertificateItem = {
   id: string;
@@ -38,7 +39,10 @@ export async function publishCertificate(draft: CertificateDraft): Promise<Certi
   const title = draft.title.trim();
   const issuer = draft.issuer.trim();
   const date = draft.date.trim();
-  const href = draft.href.trim();
+  const href = safeNavigationUrl(draft.href) ?? "";
+  if (draft.href.trim() && !href) {
+    throw new Error("Use a full http(s) URL or a path starting with /.");
+  }
 
   if (!title || !issuer) {
     throw new Error("Title and issuer are required.");
@@ -66,7 +70,10 @@ export async function updateCertificate(id: string, draft: CertificateDraft): Pr
   const title = draft.title.trim();
   const issuer = draft.issuer.trim();
   const date = draft.date.trim();
-  const href = draft.href.trim();
+  const href = safeNavigationUrl(draft.href) ?? "";
+  if (draft.href.trim() && !href) {
+    throw new Error("Use a full http(s) URL or a path starting with /.");
+  }
 
   if (!title || !issuer) {
     throw new Error("Title and issuer are required.");

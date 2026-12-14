@@ -1,10 +1,6 @@
+import { safeMediaUrl, safeNavigationUrl } from "../safe-url";
 import type { PortfolioProject } from "./project-data";
 import styles from "./Projects.module.css";
-
-function linkHref(href: string | null | undefined) {
-  const value = href?.trim() ?? "";
-  return value.length > 0 ? value : null;
-}
 
 export default function ProjectList({
   projects,
@@ -22,7 +18,7 @@ export default function ProjectList({
   return (
     <ul className={styles.list}>
       {projects.map((project) => {
-        const href = linkHref(project.href);
+        const href = safeNavigationUrl(project.href);
         return (
           <li key={project.id} className={styles.item}>
             <article>
@@ -36,13 +32,17 @@ export default function ProjectList({
               ) : null}
               {project.files.length > 0 ? (
                 <ul className={styles.files}>
-                  {project.files.map((file) => (
-                    <li key={file.url}>
-                      <a href={file.url} target="_blank" rel="noopener noreferrer">
-                        {file.name}
-                      </a>
-                    </li>
-                  ))}
+                  {project.files.map((file) => {
+                    const fileUrl = safeMediaUrl(file.url);
+                    if (!fileUrl) return null;
+                    return (
+                      <li key={fileUrl}>
+                        <a href={fileUrl} target="_blank" rel="noopener noreferrer">
+                          {file.name}
+                        </a>
+                      </li>
+                    );
+                  })}
                 </ul>
               ) : null}
               {onEdit && onDelete ? (

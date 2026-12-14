@@ -6,6 +6,7 @@ const MAX_QUESTION_CHARS = 300;
 const MAX_OUTPUT_TOKENS = 500;
 const RATE_LIMIT_WINDOW_MS = 60 * 1000;
 const RATE_LIMIT_MAX_REQUESTS = 5;
+const RATE_LIMIT_GLOBAL_MAX = 30;
 
 type RateLimitGlobal = typeof globalThis & {
   __askAiRateLimitBuckets?: Map<string, number[]>;
@@ -60,19 +61,26 @@ function jsonResponse(status: number, body: unknown, headers: HeadersInit = {}) 
 
 function getClientId(request: Request) {
   const forwardedFor = request.headers.get("x-forwarded-for");
-  if (forwardedFor) return forwardedFor.split(",")[0].trim();
+  if (forwardedFor) {
+    const hops = forwardedFor.split(",").map((part) => part.trim()).filter(Boolean);
+    const observedByProxy = hops[hops.length - 1];
+    if (observedByProxy) return observedByProxy;
+  }
 
-  return (
-    request.headers.get("x-real-ip") ||
-    request.headers.get("client-ip") ||
-    "unknown"
-  );
+  return request.headers.get("x-real-ip") || "unknown";
 }
 
 function checkRateLimit(request: Request) {
   const now = Date.now();
   const windowStart = now - RATE_LIMIT_WINDOW_MS;
   const clientId = getClientId(request);
+  const globalRequests = (rateLimitBuckets.get("*") ?? []).filter((timestamp) => timestamp > windowStart);
+  if (globalRequests.length >= RATE_LIMIT_GLOBAL_MAX) {
+    rateLimitBuckets.set("*", globalRequests);
+    cleanupRateLimitBuckets(windowStart);
+    return { allowed: false, retryAfterSeconds: 60, remaining: 0 };
+  }
+
   const recentRequests = (rateLimitBuckets.get(clientId) ?? []).filter(
     (timestamp) => timestamp > windowStart,
   );
@@ -92,7 +100,9 @@ function checkRateLimit(request: Request) {
   }
 
   recentRequests.push(now);
+  globalRequests.push(now);
   rateLimitBuckets.set(clientId, recentRequests);
+  rateLimitBuckets.set("*", globalRequests);
   cleanupRateLimitBuckets(windowStart);
   return {
     allowed: true,

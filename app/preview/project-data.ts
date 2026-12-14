@@ -5,6 +5,7 @@ import {
   saveLibraryEntry,
   type StoredFile,
 } from "../blog-data";
+import { safeNavigationUrl } from "../safe-url";
 
 export type PortfolioProject = {
   id: string;
@@ -63,11 +64,16 @@ function projectRecord(draft: ProjectDraft) {
     throw new Error("Title and summary are required.");
   }
 
+  const link = href ? (safeNavigationUrl(href) ?? "") : "";
+  if (href && !link) {
+    throw new Error("Use a full http(s) URL or a path starting with /.");
+  }
+
   return {
     title,
     status,
     summary,
-    href,
+    href: link,
     tags,
     entry: {
       section: "project" as const,
@@ -75,7 +81,7 @@ function projectRecord(draft: ProjectDraft) {
       content: summary,
       tag: "Project",
       kind: "",
-      href,
+      href: link,
       status,
       tags,
       issuer: "",

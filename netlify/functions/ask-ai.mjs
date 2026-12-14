@@ -57,9 +57,6 @@ function jsonResponse(status, body, headers = {}) {
 }
 
 function getClientId(request) {
-  const forwardedFor = request.headers.get("x-forwarded-for");
-  if (forwardedFor) return forwardedFor.split(",")[0].trim();
-
   return (
     request.headers.get("x-nf-client-connection-ip") ||
     request.headers.get("client-ip") ||

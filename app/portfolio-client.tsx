@@ -360,16 +360,34 @@ function sanitizePostHtml(html: string) {
         const attrName = attribute.name.toLowerCase();
         if (element.tagName === "A" && attrName === "href") {
           const href = element.getAttribute("href") ?? "";
-          if (/^(https?:|mailto:|tel:)/i.test(href)) {
+          if (/^(mailto:|tel:)/i.test(href) && !/[\s<>]/.test(href)) {
             element.setAttribute("target", "_blank");
             element.setAttribute("rel", "noopener noreferrer");
             return;
+          }
+          try {
+            const url = new URL(href);
+            if ((url.protocol === "https:" || url.protocol === "http:") && !url.username && !url.password) {
+              element.setAttribute("href", url.href);
+              element.setAttribute("target", "_blank");
+              element.setAttribute("rel", "noopener noreferrer");
+              return;
+            }
+          } catch {
+            // Drop links that are not absolute http(s) URLs.
           }
         }
         if (element.tagName === "IMG") {
           if (attrName === "src") {
             const src = element.getAttribute("src") ?? "";
-            if (/^(data:image\/|blob:|https?:|\/)/i.test(src)) return;
+            if (/^data:image\/(png|jpe?g|gif|webp);/i.test(src)) return;
+            if (src.startsWith("/") && !src.startsWith("//") && !src.startsWith("/\\")) return;
+            try {
+              const url = new URL(src);
+              if (url.protocol === "https:" && !url.username && !url.password) return;
+            } catch {
+              // Drop image sources that are not https or a site path.
+            }
           }
           if (attrName === "alt") return;
         }
@@ -582,11 +600,15 @@ function Reveal({
   children,
   className,
   delay = 0,
+  instant = false,
 }: {
   children: ReactNode;
   className?: string;
   delay?: number;
+  instant?: boolean;
 }) {
+  if (instant) return <div className={className}>{children}</div>;
+
   return (
     <motion.div
       className={className}
@@ -733,9 +755,12 @@ export default function PortfolioClient({ initialSection = "home", initialPosts 
   }, [initialSection]);
 
   useEffect(() => {
-    const localPosts = getLocalPosts();
-    if (localPosts.length) {
-      queueMicrotask(() => setPosts(localPosts));
+    const serverPosts = initialPosts.length > 0;
+    if (!serverPosts) {
+      const localPosts = getLocalPosts();
+      if (localPosts.length) {
+        queueMicrotask(() => setPosts(localPosts));
+      }
     }
 
     if (!db) {
@@ -780,7 +805,7 @@ export default function PortfolioClient({ initialSection = "home", initialPosts 
           };
         });
 
-        setPosts(loadedPosts);
+        if (!serverPosts) setPosts(loadedPosts);
         setFirebaseReady(true);
       } catch {
         setIsAdmin(true);
@@ -790,7 +815,7 @@ export default function PortfolioClient({ initialSection = "home", initialPosts 
 
     void loadPosts();
     return () => unsub();
-  }, [db]);
+  }, [db, initialPosts.length]);
 
   const resetPostDraft = () => {
     setEditingId(null);
@@ -1350,7 +1375,7 @@ export default function PortfolioClient({ initialSection = "home", initialPosts 
         </section>
 
         <section id="skills">
-          <Reveal className="blog-header">
+          <Reveal className="blog-header" instant>
             <div>
               <SectionTitle tag="// 05. Blog" title="Thoughts &" accent="Articles" />
             </div>
@@ -1381,14 +1406,14 @@ export default function PortfolioClient({ initialSection = "home", initialPosts 
 
           <div className="blog-grid">
             {posts.length ? (
-              posts.map((post, index) => (
-                <Reveal key={post.id} delay={index * 0.04}>
-                  <motion.article
-                    className="blog-card"
-                    whileHover={{ y: -6 }}
-                    transition={{ type: "spring", stiffness: 240, damping: 22 }}
-                    onClick={() => setSelectedPost(post)}
-                  >
+              posts.map((post) => (
+                <motion.article
+                  key={post.id}
+                  className="blog-card"
+                  whileHover={{ y: -6 }}
+                  transition={{ type: "spring", stiffness: 240, damping: 22 }}
+                  onClick={() => setSelectedPost(post)}
+                >
                     <div className="blog-card-img has-image">
                       <Image
                         src={getPostImageSrc(post)}
@@ -1436,8 +1461,7 @@ export default function PortfolioClient({ initialSection = "home", initialPosts 
                         </div>
                       ) : null}
                     </div>
-                  </motion.article>
-                </Reveal>
+                </motion.article>
               ))
             ) : (
               <div className="empty-state">No posts yet. Coming soon.</div>

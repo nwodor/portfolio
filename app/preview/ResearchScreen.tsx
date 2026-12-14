@@ -13,6 +13,7 @@ import {
   type ResearchDraft,
   type ResearchItem,
 } from "./research-data";
+import { safeMediaUrl, safeNavigationUrl } from "../safe-url";
 import { explainSaveError, uploadOwnerFiles } from "./upload-file";
 import { useAdminAuth } from "./useAdminAuth";
 
@@ -255,7 +256,7 @@ export default function ResearchScreen() {
       {items.length > 0 ? (
         <ul className={research.list}>
           {items.map((item) => {
-            const href = item.href.trim();
+            const href = safeNavigationUrl(item.href) ?? "";
             const pictures = item.files.filter(isPicture);
             const attachments = item.files.filter((file) => !isPicture(file));
             return (
@@ -272,23 +273,31 @@ export default function ResearchScreen() {
                 ) : null}
                 {pictures.length > 0 ? (
                   <ul className={research.pictures}>
-                    {pictures.map((file) => (
-                      <li key={file.url}>
-                        {/* eslint-disable-next-line @next/next/no-img-element -- SVG files do not render through next/image */}
-                        <img className={research.picture} src={file.url} alt={file.name} />
-                      </li>
-                    ))}
+                    {pictures.map((file) => {
+                      const fileUrl = safeMediaUrl(file.url);
+                      if (!fileUrl) return null;
+                      return (
+                        <li key={fileUrl}>
+                          {/* eslint-disable-next-line @next/next/no-img-element -- SVG files do not render through next/image */}
+                          <img className={research.picture} src={fileUrl} alt={file.name} />
+                        </li>
+                      );
+                    })}
                   </ul>
                 ) : null}
                 {attachments.length > 0 ? (
                   <ul className={research.summary}>
-                    {attachments.map((file) => (
-                      <li key={file.url}>
-                        <a href={file.url} target="_blank" rel="noopener noreferrer">
-                          {file.name}
-                        </a>
-                      </li>
-                    ))}
+                    {attachments.map((file) => {
+                      const fileUrl = safeMediaUrl(file.url);
+                      if (!fileUrl) return null;
+                      return (
+                        <li key={fileUrl}>
+                          <a href={fileUrl} target="_blank" rel="noopener noreferrer">
+                            {file.name}
+                          </a>
+                        </li>
+                      );
+                    })}
                   </ul>
                 ) : null}
                 {user ? (
