@@ -24,7 +24,7 @@ const SECTION_HREFS: Record<string, string> = {
   about: "/about",
   services: "/services",
   experience: "/experience",
-  portfolio: "/work",
+  portfolio: "/preview/projects",
   skills: "/blog",
   contact: "/contact",
 };

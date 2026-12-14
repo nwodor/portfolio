@@ -168,8 +168,9 @@ I'm also actively job hunting in the Canadian tech market — AI engineering, fu
 
 - **Email:** successofficiall@gmail.com
 - **Location:** Edmonton, AB, Canada
-- **GitHub:** github.com/nwodor
-- **Portfolio:** nwodor.xyz
+- **X:** [@nwodor](https://x.com/nwodor)
+- **GitHub:** [@nwodor](https://github.com/nwodor)
+- **Portfolio:** [nwodor.xyz](https://nwodor.xyz)
 
 ---
 

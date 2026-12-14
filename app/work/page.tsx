@@ -1,5 +1,5 @@
-import PortfolioClient from "../portfolio-client";
+import { redirect } from "next/navigation";
 
 export default function WorkPage() {
-  return <PortfolioClient initialSection="portfolio" />;
+  redirect("/preview/projects");
 }

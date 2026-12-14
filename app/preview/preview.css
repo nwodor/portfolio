@@ -1,0 +1,100 @@
+/* Shared by the preview routes only. The older portfolio has its own reset and palette. */
+html:has(.nwodor-preview) {
+  scroll-padding-bottom: calc(8rem + env(safe-area-inset-bottom, 0px));
+}
+
+body:has(.nwodor-preview) {
+  margin: 0;
+  background: #fff;
+}
+
+body:has(.nwodor-preview[data-theme="dark"]) {
+  background: #040404;
+}
+
+:where(.nwodor-preview, .nwodor-preview *),
+:where(.nwodor-preview *)::before,
+:where(.nwodor-preview *)::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+.nwodor-preview {
+  --paper: #fff;
+  --ink: #090909;
+  --body: #2f2f2f;
+  --muted: #616161;
+  --line: #c9c9c9;
+  --gutter: 23px;
+  --dock-height: 59px;
+  --dock-bottom: 37px;
+
+  color-scheme: light;
+  color: var(--ink);
+  background: var(--paper);
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-inline: max(var(--gutter), env(safe-area-inset-left, 0px))
+                  max(var(--gutter), env(safe-area-inset-right, 0px));
+  padding-bottom: calc(
+    var(--dock-height) + max(var(--dock-bottom), env(safe-area-inset-bottom, 0px)) + 2rem
+  );
+  -webkit-font-smoothing: antialiased;
+}
+
+.nwodor-preview[data-theme="dark"] {
+  color-scheme: dark;
+  --paper: #040404;
+  --ink: #fdfdfd;
+  --body: #dbdbdb;
+  --muted: #b2b2b2;
+  --line: #414141;
+}
+
+.nwodor-preview .nwodor-column {
+  width: min(100%, 594px);
+  margin-inline: auto;
+}
+
+:where(.nwodor-preview a, .nwodor-preview button) {
+  color: inherit;
+  font: inherit;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.nwodor-preview :is(header, main) :is(a, button):active {
+  opacity: 0.68;
+}
+
+:where(.nwodor-preview a, .nwodor-preview button):focus-visible {
+  outline: 2px solid currentColor;
+  outline-offset: 2px;
+}
+
+@media (max-width: 359px) {
+  .nwodor-preview {
+    --gutter: 18px;
+  }
+}
+
+@media (min-width: 680px) {
+  .nwodor-preview {
+    --dock-height: 48px;
+    --dock-bottom: 40px;
+  }
+}
+
+@media (max-height: 619px) {
+  .nwodor-preview {
+    --dock-bottom: 13px;
+    padding-bottom: calc(var(--dock-height) + max(var(--dock-bottom), env(safe-area-inset-bottom, 0px)) + 1rem);
+  }
+}
+
+@media (min-width: 640px) and (max-height: 500px) {
+  .nwodor-preview .nwodor-column {
+    width: min(100%, 746px);
+  }
+}

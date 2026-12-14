@@ -1,0 +1,55 @@
+.list {
+  list-style: none;
+  margin-top: 1.75rem;
+  border-top: 1px solid var(--line);
+  color: var(--body);
+  font-size: 1.05625rem;
+  line-height: 1.46;
+  overflow-wrap: anywhere;
+}
+
+.empty {
+  color: var(--muted);
+  font-size: 1.05625rem;
+  line-height: 1.46;
+}
+
+.item {
+  padding-block: 1.125rem 1.25rem;
+  border-bottom: 1px solid var(--line);
+}
+
+.title {
+  min-width: 0;
+  color: var(--ink);
+  font-size: 1.3125rem;
+  font-weight: 400;
+  line-height: 1.25;
+  letter-spacing: -0.012em;
+}
+
+.summary {
+  margin-top: 0.4375rem;
+  color: var(--body);
+}
+
+.link {
+  display: inline-block;
+  max-width: 100%;
+  margin-top: 0.65rem;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+.link:hover,
+.link:focus-visible {
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+}
+
+@media (min-width: 680px) {
+  .title {
+    font-size: 1.5rem;
+    letter-spacing: -0.015em;
+  }
+}

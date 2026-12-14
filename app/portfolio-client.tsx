@@ -1,5 +1,6 @@
 "use client";
 
+import "./globals.css";
 import emailjs from "@emailjs/browser";
 import {
   addDoc,
@@ -616,89 +617,6 @@ function SectionTitle({
         {title} <em>{accent}</em>
       </h2>
     </>
-  );
-}
-
-function ProjectThumb({ type }: { type: "cars" | "finance" }) {
-  if (type === "cars") return <CarRentalThumb />;
-  return <FinanceThumb />;
-}
-
-function CarRentalThumb() {
-  return (
-    <div className="project-thumb cars-thumb">
-      <svg viewBox="0 0 420 180" aria-hidden="true">
-        <rect x="0" y="0" width="420" height="28" fill="#111827" />
-        <rect x="12" y="10" width="60" height="8" rx="4" fill="#c8f135" opacity="0.85" />
-        <rect x="310" y="9" width="50" height="10" rx="5" fill="#c8f135" opacity="0.2" />
-        <rect x="368" y="9" width="40" height="10" rx="5" fill="#c8f135" opacity="0.9" />
-        <rect x="12" y="38" width="260" height="20" rx="5" fill="#1e293b" />
-        <rect x="20" y="44" width="80" height="8" rx="4" fill="#2a3a52" />
-        <rect x="280" y="38" width="128" height="20" rx="5" fill="#c8f135" opacity="0.85" />
-        {[12, 142, 272].map((x, i) => (
-          <g key={x} transform={`translate(${x} 68)`}>
-            <rect width={i === 2 ? 136 : 120} height="100" rx="6" fill="#1e293b" />
-            <ellipse cx={i === 2 ? 68 : 60} cy="32" rx={i === 2 ? 42 : 38} ry="16" fill="#2a3a52" />
-            <rect x={i === 2 ? 36 : 32} y="20" width={i === 2 ? 64 : 56} height="18" rx="6" fill="#374151" />
-            <rect x={i === 2 ? 46 : 40} y="14" width={i === 2 ? 44 : 38} height="12" rx="4" fill="#4b5563" />
-            <circle cx={i === 2 ? 48 : 41} cy="39" r="7" fill="#111827" />
-            <circle cx={i === 2 ? 48 : 41} cy="39" r="4" fill="#6b7280" />
-            <circle cx={i === 2 ? 88 : 79} cy="39" r="7" fill="#111827" />
-            <circle cx={i === 2 ? 88 : 79} cy="39" r="4" fill="#6b7280" />
-            <rect x="8" y="58" width={i === 2 ? 70 : 60} height="6" rx="3" fill="#2a3a52" />
-            <rect x="8" y="70" width={i === 2 ? 48 : 40} height="8" rx="4" fill="#c8f135" opacity="0.85" />
-          </g>
-        ))}
-      </svg>
-      <div className="project-thumb-accent" />
-    </div>
-  );
-}
-
-function FinanceThumb() {
-  return (
-    <div className="project-thumb finance-thumb">
-      <svg viewBox="0 0 420 180" aria-hidden="true">
-        <rect x="0" y="0" width="60" height="180" fill="#0d1426" />
-        {[18, 34, 50, 66, 82, 98].map((y, i) => (
-          <rect
-            key={y}
-            x="10"
-            y={y}
-            width={i === 0 ? 40 : 28 + i * 2}
-            height={i === 0 ? 6 : 5}
-            rx="3"
-            fill={i === 1 ? "#c8f135" : "#1e2d4a"}
-            opacity={i === 1 ? 0.9 : 1}
-          />
-        ))}
-        <rect x="68" y="12" width="344" height="156" rx="6" fill="#111827" />
-        <rect x="76" y="20" width="120" height="8" rx="4" fill="#1e2d4a" />
-        <rect x="358" y="18" width="46" height="12" rx="6" fill="#c8f135" opacity="0.85" />
-        {[76, 180, 284].map((x) => (
-          <rect key={x} x={x} y="40" width="96" height="44" rx="5" fill="#162033" />
-        ))}
-        <rect x="76" y="94" width="190" height="66" rx="5" fill="#162033" />
-        {[16, 26, 34, 22, 42, 30, 37, 44].map((height, i) => (
-          <rect
-            key={i}
-            x={88 + i * 20}
-            y={152 - height}
-            width="14"
-            height={height}
-            rx="2"
-            fill="#c8f135"
-            opacity={0.55 + i * 0.06}
-          />
-        ))}
-        <rect x="274" y="94" width="138" height="66" rx="5" fill="#162033" />
-        {[103, 122, 133, 144].map((y) => (
-          <rect key={y} x="282" y={y} width="60" height="5" rx="2.5" fill="#1e2d4a" />
-        ))}
-        <rect x="282" y="116" width="122" height="1" fill="#1e2d4a" />
-      </svg>
-      <div className="project-thumb-accent" />
-    </div>
   );
 }
 
@@ -1428,56 +1346,6 @@ export default function PortfolioClient({ initialSection = "home", initialPosts 
                 </div>
               ))}
             </Reveal>
-          </div>
-        </section>
-
-        <section id="portfolio">
-          <Reveal>
-            <SectionTitle tag="// 04. My Work" title="Featured" accent="Projects" />
-          </Reveal>
-
-          <div className="projects-grid">
-            {[
-              {
-                title: "Car Rental Website",
-                status: "Live on Render",
-                type: "cars" as const,
-                text: "A full-stack car rental site: customers search and book vehicles, while rental companies list cars, manage bookings, and take payments from an admin dashboard.",
-                tags: ["Python", "Django", "MySQL", "Bootstrap", "REST APIs", "Render"],
-              },
-              {
-                title: "Finsite",
-                status: "In Development",
-                type: "finance" as const,
-                wip: true,
-                text: "A personal finance app for tracking income, expenses, and savings goals, with live charts, transaction history, and budgets.",
-                tags: ["PHP", "MySQL", "Data Integrity", "Financial Analytics", "In Progress"],
-              },
-            ].map((project, index) => (
-              <Reveal key={project.title} delay={index * 0.08}>
-                <motion.article
-                  className="project-card"
-                  whileHover={{ y: -8 }}
-                  transition={{ type: "spring", stiffness: 220, damping: 22 }}
-                >
-                  <ProjectThumb type={project.type} />
-                  <div className="project-body">
-                    <div className={`project-status ${project.wip ? "wip" : ""}`}>
-                      <span className="status-dot-sm" /> {project.status}
-                    </div>
-                    <h3>{project.title}</h3>
-                    <p>{project.text}</p>
-                    <div className="tech-list">
-                      {project.tags.map((tag) => (
-                        <span className="tech-pill" key={tag}>
-                          {tag}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                </motion.article>
-              </Reveal>
-            ))}
           </div>
         </section>
 

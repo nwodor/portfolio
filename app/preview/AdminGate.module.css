@@ -1,0 +1,111 @@
+.trigger {
+  position: fixed;
+  bottom: 10px;
+  left: 10px;
+  z-index: 20;
+  width: 12px;
+  height: 12px;
+  padding: 0;
+  border: none;
+  border-radius: 50%;
+  background: currentColor;
+  color: var(--ink);
+  opacity: 0.2;
+  font: inherit;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.trigger:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.panel {
+  position: fixed;
+  left: 10px;
+  bottom: calc(var(--dock-height) + max(var(--dock-bottom), env(safe-area-inset-bottom, 0px)) + 12px);
+  z-index: 20;
+  width: min(15.5rem, calc(100vw - 20px));
+  padding: 0.875rem 0.875rem 0.75rem;
+  color: var(--ink);
+  background: var(--paper);
+  border: 1px solid var(--line);
+  box-shadow: none;
+  font: inherit;
+  line-height: 1.4;
+}
+
+.form {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.field {
+  display: grid;
+  gap: 0.25rem;
+}
+
+.label {
+  color: var(--muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.0875em;
+  line-height: 1.25;
+  text-transform: uppercase;
+}
+
+.input {
+  width: 100%;
+  min-height: 2.25rem;
+  padding: 0.35rem 0;
+  color: var(--ink);
+  background: transparent;
+  border: 0;
+  border-bottom: 1px solid var(--line);
+  border-radius: 0;
+  font: inherit;
+  font-size: 1rem;
+  line-height: 1.4;
+}
+
+.input:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem 1.25rem;
+}
+
+.action {
+  padding: 0;
+  color: var(--ink);
+  background: none;
+  border: 0;
+  font: inherit;
+  line-height: 1.4;
+  text-align: left;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  cursor: pointer;
+}
+
+.action:disabled {
+  cursor: default;
+  opacity: 0.55;
+}
+
+.action:focus-visible {
+  outline: 2px solid var(--ink);
+  outline-offset: 2px;
+}
+
+.error {
+  margin: 0;
+  color: var(--ink);
+  font-size: 0.875rem;
+  line-height: 1.4;
+}
