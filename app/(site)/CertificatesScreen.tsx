@@ -62,7 +62,7 @@ export default function CertificatesScreen({
     return () => {
       ignore = true;
     };
-  }, []);
+  }, [user]);
 
   async function handleSubmit(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -96,7 +96,7 @@ export default function CertificatesScreen({
       if (selected.length) {
         try {
           setStatus("Uploading files...");
-          const stored = await uploadOwnerFiles(selected, uid);
+          const stored = await uploadOwnerFiles(selected, uid, "private");
           const nextFiles = [...previous, ...stored];
           const imageUrl = nextFiles.find(isCertificatePicture)?.url ?? "";
           if (editingId) {

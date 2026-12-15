@@ -89,7 +89,7 @@ export default function BlogComposer({
 
       if (selected.length) {
         try {
-          const stored = await uploadOwnerFiles(selected, uid);
+          const stored = await uploadOwnerFiles(selected, uid, "blog");
           const nextFiles = [...previous, ...stored];
           const imageUrl = nextFiles.find((file) => file.contentType.startsWith("image/"))?.url ?? "";
           if (editing) {

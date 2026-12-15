@@ -6,9 +6,69 @@ service cloud.firestore {
         && request.auth.token.email == "successofficiall@gmail.com";
     }
 
+    function isPrivateSection(section) {
+      return section == "project"
+        || section == "research"
+        || section == "article"
+        || section == "certificate";
+    }
+
+    // Blog posts saved before section and visibility existed. They have no
+    // library marker, so they stay readable one document at a time.
+    function isLegacyPublicBlog() {
+      return !resource.data.keys().hasAny(["section"])
+        && !resource.data.keys().hasAny(["visibility"])
+        && (
+          !resource.data.keys().hasAny(["contentHtml"])
+          || !(resource.data.contentHtml is string)
+          || !resource.data.contentHtml.matches("nwodor-library:.*")
+        );
+    }
+
+    function isSafeText(data) {
+      return data.title is string
+        && data.title.size() > 0
+        && data.title.size() <= 300
+        && data.content is string
+        && data.content.size() <= 200000
+        && (
+          !data.keys().hasAny(["contentHtml"])
+          || (data.contentHtml is string && data.contentHtml.size() <= 500000)
+        );
+    }
+
+    function isPublicBlogWrite(data) {
+      return data.section == "blog"
+        && data.visibility == "public"
+        && isSafeText(data)
+        && (
+          !data.keys().hasAny(["contentHtml"])
+          || !data.contentHtml.matches("nwodor-library:.*")
+        );
+    }
+
+    function isPrivateWrite(data) {
+      return isPrivateSection(data.section)
+        && data.visibility == "private"
+        && isSafeText(data);
+    }
+
     match /posts/{document} {
-      allow read: if true;
-      allow create, update, delete: if isOwner();
+      // Visitors can list only posts marked public. Legacy blog posts can
+      // still be opened by id. Projects, research, and certificates cannot.
+      allow list: if isOwner() || resource.data.visibility == "public";
+      allow get: if isOwner()
+        || resource.data.visibility == "public"
+        || isLegacyPublicBlog();
+      allow create: if isOwner()
+        && (isPublicBlogWrite(request.resource.data) || isPrivateWrite(request.resource.data));
+      allow update: if isOwner()
+        && (isPublicBlogWrite(request.resource.data) || isPrivateWrite(request.resource.data));
+      allow delete: if isOwner();
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
     }
   }
 }

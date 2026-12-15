@@ -5,8 +5,9 @@ const MODEL = "claude-haiku-4-5-20251001";
 const MAX_QUESTION_CHARS = 300;
 const MAX_OUTPUT_TOKENS = 500;
 const RATE_LIMIT_WINDOW_MS = 60 * 1000;
-const RATE_LIMIT_MAX_REQUESTS = 5;
-const RATE_LIMIT_GLOBAL_MAX = 30;
+const RATE_LIMIT_MAX_REQUESTS = 4;
+const RATE_LIMIT_GLOBAL_MAX = 15;
+const MAX_BODY_CHARS = 2000;
 
 type RateLimitGlobal = typeof globalThis & {
   __askAiRateLimitBuckets?: Map<string, number[]>;
@@ -120,7 +121,28 @@ function cleanupRateLimitBuckets(windowStart: number) {
   }
 }
 
+function isCrossSite(request: Request) {
+  const site = request.headers.get("sec-fetch-site")?.trim().toLowerCase();
+  if (site && site !== "same-origin" && site !== "none") return true;
+
+  const origin = request.headers.get("origin");
+  if (!origin) return false;
+  const host = (request.headers.get("x-forwarded-host") || request.headers.get("host") || "")
+    .split(",")[0]
+    ?.trim();
+  if (!host) return true;
+  try {
+    return new URL(origin).host !== host;
+  } catch {
+    return true;
+  }
+}
+
 export async function POST(request: Request) {
+  if (isCrossSite(request)) {
+    return jsonResponse(403, { error: "Ask AI only answers questions from this site." });
+  }
+
   const rateLimit = checkRateLimit(request);
   if (!rateLimit.allowed) {
     return jsonResponse(
@@ -145,7 +167,11 @@ export async function POST(request: Request) {
 
   let payload: unknown;
   try {
-    payload = await request.json();
+    const raw = await request.text();
+    if (raw.length > MAX_BODY_CHARS) {
+      return jsonResponse(413, { error: "Question is too long." });
+    }
+    payload = JSON.parse(raw);
   } catch {
     return jsonResponse(400, { error: "Invalid JSON body." });
   }
@@ -180,8 +206,7 @@ export async function POST(request: Request) {
     });
 
     if (!apiResponse.ok) {
-      const detail = await apiResponse.text();
-      console.error("Anthropic API error", apiResponse.status, detail);
+      console.error("Anthropic API error", apiResponse.status);
       return jsonResponse(502, { error: "Upstream AI request failed." });
     }
 

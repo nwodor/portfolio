@@ -39,7 +39,7 @@ export default function ProjectsScreen({
     return () => {
       ignore = true;
     };
-  }, []);
+  }, [user]);
 
   return (
     <article className={styles.gallery}>

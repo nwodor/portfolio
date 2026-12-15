@@ -1,5 +1,8 @@
-import { safeMediaUrl, safeNavigationUrl } from "../safe-url";
+"use client";
+
+import { safeNavigationUrl } from "../safe-url";
 import type { PortfolioProject } from "./project-data";
+import { StoredFileAnchor } from "./stored-file";
 import styles from "./Projects.module.css";
 
 export default function ProjectList({
@@ -32,17 +35,11 @@ export default function ProjectList({
               ) : null}
               {project.files.length > 0 ? (
                 <ul className={styles.files}>
-                  {project.files.map((file) => {
-                    const fileUrl = safeMediaUrl(file.url);
-                    if (!fileUrl) return null;
-                    return (
-                      <li key={fileUrl}>
-                        <a href={fileUrl} target="_blank" rel="noopener noreferrer">
-                          {file.name}
-                        </a>
-                      </li>
-                    );
-                  })}
+                  {project.files.map((file) => (
+                    <li key={file.url}>
+                      <StoredFileAnchor file={file} />
+                    </li>
+                  ))}
                 </ul>
               ) : null}
               {onEdit && onDelete ? (

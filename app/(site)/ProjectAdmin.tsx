@@ -154,7 +154,7 @@ export default function ProjectAdmin({
 
       if (files.length) {
         try {
-          const stored = await uploadOwnerFiles(files, user.uid);
+          const stored = await uploadOwnerFiles(files, user.uid, "private");
           const nextFiles = [...keptFiles, ...stored];
           const imageUrl = nextFiles.find((file) => file.contentType.startsWith("image/"))?.url ?? "";
           if (editing) {

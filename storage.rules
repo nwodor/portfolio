@@ -6,13 +6,34 @@ service firebase.storage {
         && request.auth.token.email == "successofficiall@gmail.com";
     }
 
-    match /library/{userId}/{fileName} {
-      allow read: if true;
-      allow write: if isOwner()
-        && request.auth.uid == userId
-        && request.resource.size < 15 * 1024 * 1024
+    function isSafeUpload() {
+      return request.resource.size < 15 * 1024 * 1024
         && request.resource.contentType != "text/html"
         && request.resource.contentType != "application/xhtml+xml";
+    }
+
+    // Blog images are part of public posts. Visitors can open a known file.
+    // They cannot list the folder.
+    match /library/{userId}/blog/{fileName} {
+      allow get: if true;
+      allow list: if isOwner();
+      allow create, update: if isOwner()
+        && request.auth.uid == userId
+        && isSafeUpload();
+      allow delete: if isOwner() && request.auth.uid == userId;
+    }
+
+    // Project, research, and certificate files. Only the signed-in owner.
+    match /library/{userId}/private/{fileName} {
+      allow read: if isOwner() && request.auth.uid == userId;
+      allow create, update: if isOwner()
+        && request.auth.uid == userId
+        && isSafeUpload();
+      allow delete: if isOwner() && request.auth.uid == userId;
+    }
+
+    match /{allPaths=**} {
+      allow read, write: if false;
     }
   }
 }

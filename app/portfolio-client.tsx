@@ -7,10 +7,7 @@ import {
   collection,
   deleteDoc,
   doc,
-  getDocs,
   getFirestore,
-  orderBy,
-  query,
   serverTimestamp,
   updateDoc,
 } from "firebase/firestore";
@@ -82,8 +79,10 @@ import {
 import BottomNav from "./bottom-nav";
 import {
   firebaseConfig,
+  getPublishedPosts,
   getPublicPostImageSrc,
   getPostPreview,
+  isOwnerEmail,
   type Post,
 } from "./blog-data";
 import { useTypewriter } from "./use-typewriter";
@@ -763,52 +762,26 @@ export default function PortfolioClient({ initialSection = "home", initialPosts 
       }
     }
 
-    if (!db) {
-      queueMicrotask(() => setIsAdmin(true));
-      return;
-    }
+    if (!db) return;
 
     const appAuth = getAuth();
     queueMicrotask(() => setAuth(appAuth));
 
     const unsub = onAuthStateChanged(appAuth, (user) => {
-      setIsAdmin(Boolean(user));
+      if (user && !isOwnerEmail(user.email)) {
+        void signOut(appAuth);
+        setIsAdmin(false);
+        return;
+      }
+      setIsAdmin(isOwnerEmail(user?.email));
     });
 
     const loadPosts = async () => {
       try {
-        const q = query(collection(db, "posts"), orderBy("createdAt", "desc"));
-        const snap = await getDocs(q);
-        const loadedPosts = snap.docs.map((entry) => {
-          const data = entry.data() as {
-            title?: string;
-            tag?: string;
-            content?: string;
-            contentHtml?: string;
-            imageUrl?: string;
-            createdAt?: { toDate?: () => Date };
-          };
-
-          return {
-            id: entry.id,
-            title: data.title ?? "",
-            tag: data.tag ?? "Post",
-            content: data.content ?? "",
-            contentHtml: data.contentHtml ?? "",
-            imageUrl: data.imageUrl ?? "",
-            date:
-              data.createdAt?.toDate?.().toLocaleDateString("en-CA", {
-                year: "numeric",
-                month: "short",
-                day: "numeric",
-              }) ?? "Draft",
-          };
-        });
-
+        const loadedPosts = await getPublishedPosts();
         if (!serverPosts) setPosts(loadedPosts);
         setFirebaseReady(true);
       } catch {
-        setIsAdmin(true);
         setFirebaseReady(false);
       }
     };
@@ -825,35 +798,7 @@ export default function PortfolioClient({ initialSection = "home", initialPosts 
 
   const refreshFirebasePosts = async () => {
     if (!db) return;
-    const q = query(collection(db, "posts"), orderBy("createdAt", "desc"));
-    const snap = await getDocs(q);
-    setPosts(
-      snap.docs.map((entry) => {
-        const data = entry.data() as {
-          title?: string;
-          tag?: string;
-          content?: string;
-          contentHtml?: string;
-          imageUrl?: string;
-          createdAt?: { toDate?: () => Date };
-        };
-
-        return {
-          id: entry.id,
-          title: data.title ?? "",
-          tag: data.tag ?? "Post",
-          content: data.content ?? "",
-          contentHtml: data.contentHtml ?? "",
-          imageUrl: data.imageUrl ?? "",
-          date:
-            data.createdAt?.toDate?.().toLocaleDateString("en-CA", {
-              year: "numeric",
-              month: "short",
-              day: "numeric",
-            }) ?? "Draft",
-        };
-      }),
-    );
+    setPosts(await getPublishedPosts());
   };
 
   const handlePublish = async (event: FormEvent) => {
@@ -884,6 +829,8 @@ export default function PortfolioClient({ initialSection = "home", initialPosts 
             content,
             contentHtml,
             imageUrl,
+            section: "blog",
+            visibility: "public",
           });
           setPostStatus("Post updated.");
         } else {
@@ -894,6 +841,8 @@ export default function PortfolioClient({ initialSection = "home", initialPosts 
             content,
             contentHtml,
             imageUrl,
+            section: "blog",
+            visibility: "public",
             createdAt: serverTimestamp(),
           });
           setPostStatus("Post published.");

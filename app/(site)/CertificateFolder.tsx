@@ -3,7 +3,8 @@
 import dynamic from "next/dynamic";
 import { useEffect, useId, useState } from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
-import { safeMediaUrl, safeNavigationUrl } from "../safe-url";
+import { safeNavigationUrl } from "../safe-url";
+import { useResolvedMediaUrl } from "./stored-file";
 import styles from "./CertificateFolder.module.css";
 
 const LiquidGlass = dynamic(() => import("liquid-glass-react"), { ssr: false });
@@ -36,11 +37,13 @@ export default function CertificateFolders({ items }: { items: CertificateFolder
   const [overLight, setOverLight] = useState(false);
   const activeKey = pinnedKey ?? hotKey;
   const activeItem = items.find((item) => item.key === activeKey) ?? null;
+  const pdfSrc = useResolvedMediaUrl(activeItem?.pdfSrc);
+  const imageSrc = useResolvedMediaUrl(activeItem?.imageSrc);
   const active = activeItem
     ? {
         ...activeItem,
-        pdfSrc: safeMediaUrl(activeItem.pdfSrc) ?? undefined,
-        imageSrc: safeMediaUrl(activeItem.imageSrc) ?? undefined,
+        pdfSrc,
+        imageSrc,
         fileHref: safeNavigationUrl(activeItem.fileHref) ?? undefined,
         linkHref: safeNavigationUrl(activeItem.linkHref) ?? undefined,
       }

@@ -1,15 +1,18 @@
 import { getApps, initializeApp } from "firebase/app";
+import { getAuth } from "firebase/auth";
 import {
   addDoc,
   collection,
   deleteDoc,
   doc,
+  getDocFromServer,
   getDocsFromServer,
   getFirestore,
   orderBy,
   query,
   serverTimestamp,
   updateDoc,
+  where,
 } from "firebase/firestore";
 
 export type StoredFile = {
@@ -51,6 +54,12 @@ export type LibraryEntry = {
 };
 
 export const DEFAULT_POST_IMAGE = "/img/article-workspace.jpg";
+
+export const OWNER_EMAIL = "successofficiall@gmail.com";
+
+// Posts published before section and visibility were stored. Visitors can
+// still open these by id. New posts use the public query instead.
+const LEGACY_PUBLIC_POST_IDS = ["NXCtngPH3y8N1b5RiMa2", "r4Z3pBE97Q4LcIjuKKPp"];
 
 export const firebaseConfig = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY ?? "AIzaSyAR763_rkNDoRUWSa5krBgbYY6MQ0bp1Jg",
@@ -134,6 +143,29 @@ function firestoreApp() {
   return getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
 }
 
+export function isOwnerEmail(email: string | null | undefined) {
+  return email?.trim().toLowerCase() === OWNER_EMAIL;
+}
+
+function isOwnerSignedIn() {
+  try {
+    return isOwnerEmail(getAuth(firestoreApp()).currentUser?.email);
+  } catch {
+    return false;
+  }
+}
+
+function visibilityFor(section: LibrarySection) {
+  return section === "blog" ? "public" : "private";
+}
+
+function createdMillis(value: unknown) {
+  const createdAt = value as { toMillis?: () => number; toDate?: () => Date } | undefined;
+  if (typeof createdAt?.toMillis === "function") return createdAt.toMillis();
+  if (typeof createdAt?.toDate === "function") return createdAt.toDate().getTime();
+  return 0;
+}
+
 function isPermissionDenied(error: unknown) {
   return Boolean(
     error &&
@@ -172,37 +204,87 @@ function readMarker(value: unknown) {
   }
 }
 
-async function readLibrary(): Promise<LibraryEntry[]> {
+function entryFromDoc(id: string, data: Record<string, unknown>): LibraryEntry & { millis: number } {
+  const marker = readMarker(data.contentHtml);
+  return {
+    id,
+    section: marker ? readSection(marker.section) : readSection(data.section),
+    title: readString(data.title) || "Untitled",
+    content: readString(data.content),
+    tag: readString(data.tag) || "Blog",
+    kind: marker ? readString(marker.kind) : readString(data.kind),
+    href: marker ? readString(marker.href) : readString(data.href),
+    status: marker ? readString(marker.status) : readString(data.status),
+    tags: marker ? readTags(marker.tags) : readTags(data.tags),
+    issuer: marker ? readString(marker.issuer) : readString(data.issuer),
+    recordedDate: marker ? readString(marker.recordedDate) : readString(data.recordedDate),
+    imageUrl: readString(data.imageUrl),
+    files: marker ? readFiles(marker.files) : readFiles(data.files),
+    date: formatDate(data.createdAt),
+    millis: createdMillis(data.createdAt),
+  };
+}
+
+function isPublicBlogData(data: Record<string, unknown>) {
+  if (readString(data.visibility) === "private") return false;
+  if (readMarker(data.contentHtml)) return false;
+  const section = readString(data.section);
+  return section === "" || section === "blog";
+}
+
+async function readOwnedLibrary(): Promise<LibraryEntry[]> {
   const db = getFirestore(firestoreApp());
   const snapshot = await getDocsFromServer(
     query(collection(db, "posts"), orderBy("createdAt", "desc")),
   );
+  return snapshot.docs.map((entry) => entryFromDoc(entry.id, entry.data() as Record<string, unknown>));
+}
 
-  return snapshot.docs.map((entry) => {
-    const data = entry.data() as Record<string, unknown>;
-    const marker = readMarker(data.contentHtml);
-    return {
-      id: entry.id,
-      section: marker ? readSection(marker.section) : readSection(data.section),
-      title: readString(data.title) || "Untitled",
-      content: readString(data.content),
-      tag: readString(data.tag) || "Blog",
-      kind: marker ? readString(marker.kind) : readString(data.kind),
-      href: marker ? readString(marker.href) : readString(data.href),
-      status: marker ? readString(marker.status) : readString(data.status),
-      tags: marker ? readTags(marker.tags) : readTags(data.tags),
-      issuer: marker ? readString(marker.issuer) : readString(data.issuer),
-      recordedDate: marker ? readString(marker.recordedDate) : readString(data.recordedDate),
-      imageUrl: readString(data.imageUrl),
-      files: marker ? readFiles(marker.files) : readFiles(data.files),
-      date: formatDate(data.createdAt),
-    };
-  });
+async function readPublicPosts(): Promise<Array<LibraryEntry & { contentHtml: string; millis: number }>> {
+  const db = getFirestore(firestoreApp());
+  const byId = new Map<string, LibraryEntry & { contentHtml: string; millis: number }>();
+
+  const remember = (id: string, data: Record<string, unknown>) => {
+    if (!isPublicBlogData(data)) return;
+    const entry = entryFromDoc(id, data);
+    byId.set(id, {
+      ...entry,
+      contentHtml: readMarker(data.contentHtml) ? "" : readString(data.contentHtml),
+    });
+  };
+
+  try {
+    const snapshot = await getDocsFromServer(
+      query(collection(db, "posts"), where("visibility", "==", "public")),
+    );
+    for (const entry of snapshot.docs) {
+      remember(entry.id, entry.data() as Record<string, unknown>);
+    }
+  } catch {
+    // The public query can fail before the rules are deployed. Legacy ids still load.
+  }
+
+  await Promise.all(
+    LEGACY_PUBLIC_POST_IDS.map(async (id) => {
+      if (byId.has(id)) return;
+      try {
+        const snap = await getDocFromServer(doc(db, "posts", id));
+        if (!snap.exists()) return;
+        remember(id, snap.data() as Record<string, unknown>);
+      } catch {
+        // A removed post stays off the public page.
+      }
+    }),
+  );
+
+  return [...byId.values()].sort((a, b) => b.millis - a.millis);
 }
 
 export async function getLibraryEntries(): Promise<LibraryEntry[]> {
+  // Signed-out visitors do not receive projects, research, or certificates.
+  if (!isOwnerSignedIn()) return [];
   try {
-    return await readLibrary();
+    return await readOwnedLibrary();
   } catch {
     return [];
   }
@@ -217,6 +299,7 @@ export async function saveLibraryEntry(
   try {
     created = await addDoc(collection(db, "posts"), {
       section: draft.section,
+      visibility: visibilityFor(draft.section),
       title: draft.title,
       tag: draft.tag,
       content: draft.content,
@@ -234,6 +317,8 @@ export async function saveLibraryEntry(
   } catch (error) {
     if (!isPermissionDenied(error)) throw error;
     created = await addDoc(collection(db, "posts"), {
+      section: draft.section,
+      visibility: visibilityFor(draft.section),
       title: draft.title,
       tag: draft.tag,
       content: draft.content,
@@ -257,6 +342,7 @@ export async function saveLibraryEntry(
 function libraryFields(draft: Omit<LibraryEntry, "id" | "date">) {
   return {
     section: draft.section,
+    visibility: visibilityFor(draft.section),
     title: draft.title,
     tag: draft.tag,
     content: draft.content,
@@ -283,6 +369,8 @@ export async function replaceLibraryEntry(
   } catch (error) {
     if (!isPermissionDenied(error)) throw error;
     await updateDoc(entry, {
+      section: draft.section,
+      visibility: visibilityFor(draft.section),
       title: draft.title,
       tag: draft.tag,
       content: draft.content,
@@ -303,18 +391,20 @@ export async function attachLibraryFiles(id: string, files: StoredFile[], imageU
 }
 
 export async function getPublishedPosts(): Promise<Post[]> {
-  const entries = await getLibraryEntries();
-  return entries
-    .filter((entry) => entry.section === "blog")
-    .map((entry) => ({
+  try {
+    const entries = await readPublicPosts();
+    return entries.map((entry) => ({
       id: entry.id,
       title: entry.title,
       tag: entry.tag,
       content: entry.content,
-      contentHtml: "",
+      contentHtml: entry.contentHtml,
       imageUrl: entry.imageUrl,
       date: entry.date,
       section: entry.section,
       files: entry.files,
     }));
+  } catch {
+    return [];
+  }
 }
